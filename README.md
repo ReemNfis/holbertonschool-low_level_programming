@@ -21,6 +21,7 @@ Projects in C that cover the fundamentals of low-level programming: how code is 
 | 13 | [`function_pointers`](./function_pointers) | C - Function pointers | function pointers, callbacks, tables of functions |
 | 14 | [`variadic_functions`](./variadic_functions) | C - Variadic functions | `stdarg.h` macros, default promotions, `const` |
 | 15 | [`ai_memory_visualizer_valgrind_tracer`](./ai_memory_visualizer_valgrind_tracer) | AI Memory Visualizer + Valgrind Tracer | stack frames, aliasing, Valgrind reports, segmentation faults |
+| 16 | [`dynamic_analysis`](./dynamic_analysis) | Dynamic Analysis & Reverse Logic with GDB | breakpoints, stepping, inspecting runtime values, VS Code debugging |
 
 ## Structure
 
