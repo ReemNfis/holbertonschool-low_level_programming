@@ -35,7 +35,7 @@ This project analyzes four small C programs that contain memory bugs on purpose.
 
 ## AI Usage
 
-I used Claude for the first version of the memory maps, the first reading of the Valgrind reports, and a list of possible causes and fixes for the crash. I checked everything it said against the code, the normal program output, Valgrind, `gdb` and `objdump`, and kept only what the evidence confirmed. Each file has an AI Review section with the mistakes I found and why they were wrong.
+I used Claude as a starting point and checked what it said against the code, Valgrind and `gdb`. Each file has an AI Review section with the mistakes I found.
 
 ## Usage
 

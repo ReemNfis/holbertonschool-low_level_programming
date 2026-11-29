@@ -159,25 +159,7 @@ This program does not call `malloc` at all. The one allocation is the `printf` b
 
 ## 5. AI Review
 
-I used the AI's interpretation of each report as a starting point only. Three of its explanations were wrong or partly wrong.
-
-### Correction 1: where the leak is
-
-The AI said that Valgrind points to `heap_example.c:21`, so the mistake is in `person_new`, which forgets to free `p->name`.
-
-`person_new` must not free `p->name`. It creates the name and gives it to the caller inside the struct. Bob's `name` was also created at line 21, and it was freed correctly at line 66 and did not leak. One line cannot be the cause when it created one block that leaked and one that did not. For a leak, Valgrind shows where the block was allocated, not where the mistake happened. The mistake is in `person_free_partial` at line 41, which frees the owner and leaves what it owns. So it is a leak due to lost ownership, and it belongs to the freeing code, not to the allocation.
-
-### Correction 2: three errors, three bugs?
-
-The AI said that `ERROR SUMMARY: 3 errors from 3 contexts` means three separate memory bugs.
-
-This is only partly true. There are three invalid accesses, but only one lifetime mistake: the block ended at line 38 while `b` was still being used. Removing the uses of `b` after line 38, or moving `free(a)` after line 45, would remove all three errors together. The number of contexts tells where the program touched freed memory, not how many mistakes there are.
-
-### Correction 3: line 40
-
-The AI said that line 40 uses `b` after `free`, so Valgrind should have reported it, and it missed one invalid read.
-
-Line 40 reads `b` itself, which is an 8-byte variable in `main`'s frame. That variable is still alive and has a value. The line never uses `b` to access memory, so the freed block is not touched. Memcheck checks memory accesses, so it is right not to report anything. The line is still undefined behavior under CERT MEM30-C, but that is a rule of the C language, and a memory checker cannot see it.
+The AI said the leak is a bug in `person_new`, because Valgrind points to line 21. This is wrong. Bob's `name` was also created at line 21, and it was freed at line 66 without leaking, so that line cannot be the cause. For a leak, Valgrind shows where the block was allocated. The mistake is in `person_free_partial` at line 41, which frees the struct and leaves its `name`.
 
 ## Takeaway
 

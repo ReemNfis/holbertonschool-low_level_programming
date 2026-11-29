@@ -16,7 +16,7 @@ It compiles with no warnings, so the compiler does not catch this bug.
 
 I ran it in three ways: normally in a terminal, normally with the output redirected to a file, and under `valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes`. Then I opened it in `gdb` to see the line and the register values at the moment of the crash, and used `objdump -d -S` to see the exact instruction.
 
-I asked an AI tool: "Why does this program crash, and how can it be fixed?" I checked every cause and fix it suggested. My evaluation is in section 6. The fix in section 7 is only a suggestion, and the code was not changed.
+I asked an AI tool why the program crashes and how to fix it. My evaluation is in section 6. The fix in section 7 is only a suggestion, and the code was not changed.
 
 ## 1. Description of the Crash
 
@@ -127,31 +127,14 @@ This is true for this build. Undefined behavior has no guarantees, and with opti
 
 ## 6. AI Review
 
-The AI's answer had several causes and several fixes. I checked each one against the code, Valgrind and `gdb`.
-
-### Causes it suggested
+I checked the AI's suggestions against the code, Valgrind and `gdb`.
 
 | What the AI said | My verdict | Why |
 |---|---|---|
-| `allocate_numbers(0)` returns `NULL`, and line 32 dereferences it | correct | lines 9 and 10 return `NULL`, and `gdb` shows `nums = 0x0` and `rax = 0` at line 32 |
-| `malloc(0)` returns `NULL`, which causes the crash | wrong | `malloc` is never called, because line 10 returns before line 12. Valgrind shows only 1 allocation, the `stdout` buffer |
-| `nums[0]` writes after the end of a zero-size heap array | wrong | there is no heap block. Valgrind says `not ... malloc'd`, not `bytes after a block` |
-| the crash is in `printf` at line 34, which reads `nums[0]` | wrong | the first invalid access is the write at line 32, and line 34 is never reached |
-| nothing is printed because the program crashes before any output | partly wrong | lines 27 and 28 do run. In a terminal they appear, and when redirected they are lost in the buffer |
-| `nums` is an uninitialized pointer with a random value | wrong | `nums` is set to `NULL` at line 24 and again at line 30. Its value is known, and that is exactly why the crash always repeats |
-| stack corruption | a guess with no evidence | nothing writes to the stack incorrectly, Valgrind reports no stack error, and the address is 0 |
-
-### Fixes it suggested
-
-| What the AI said | My verdict | Why |
-|---|---|---|
-| check `if (nums == NULL)` after line 30 and return an error | correct | it fixes the actual bug, and it also covers a `malloc` failure with a correct `n` |
-| change `n` to `1` | hides the bug | it removes the trigger only. If `malloc` failed, line 32 would still crash |
-| return `malloc(0)` when `n == 0` | wrong | `malloc(0)` returns either `NULL` or a pointer to 0 usable bytes. Line 32 would then be a heap overflow, or still a `NULL` dereference |
-| use `calloc` instead of `malloc` | not related | the allocation never happens, so filling memory with zeros changes nothing |
-| add `if (nums)` before `free(nums)` | not needed | `free(NULL)` already does nothing, and line 36 is never reached |
-
-The suggestion that misled me the most was `malloc(0)`. It sounds right because `n` is 0 and `malloc(0)` really can return `NULL`. But it describes a path the program never takes, and reading lines 9 and 10 is enough to see that.
+| `allocate_numbers(0)` returns `NULL`, and line 32 dereferences it | correct | `gdb` shows `nums = 0x0` and `rax = 0` at line 32 |
+| `malloc(0)` returns `NULL`, which causes the crash | wrong | `malloc` is never called; line 10 returns before line 12 |
+| check `nums` for `NULL` after line 30 | correct fix | it also covers a `malloc` failure |
+| change `n` to `1` | hides the bug | a `malloc` failure would still crash at line 32 |
 
 ## 7. Suggested Fix (Optional, Not Applied)
 
@@ -178,4 +161,4 @@ This covers both cases where `allocate_numbers` returns `NULL`: `n <= 0`, and `m
 2. The trigger and the bug are not the same thing. `n = 0` triggers the crash, but any `NULL` returned by the function would crash the same way.
 3. A crash needs an address that is not mapped, or that cannot be written. Address 0 is never mapped, so this crash always repeats. Freed heap memory is usually still mapped, which is why a use-after-free often does not crash.
 4. The cause is the first invalid access. Line 32 crashes before lines 34 and 36 run.
-5. An AI suggestion has to match the path the program actually takes. The `malloc(0)` and heap overflow explanations both describe code that never runs.
+5. An AI suggestion has to match the path the program actually takes. The `malloc(0)` explanation describes code that never runs.

@@ -201,33 +201,15 @@ The 6 bytes are `"Alice\0"`. Line 21 is where the block was allocated, and line 
 
 ## 4. AI Review
 
-The first maps came from the AI reading the code only, before I ran anything. Four of its explanations were wrong or missing something.
+The first maps came from the AI reading the code only. Two of its explanations were wrong.
 
 ### Correction 1: `b[2]` after `free(a)`
 
-The AI said that `free` does not erase memory, so line 42 prints the old value, `22`.
+The AI said that `free` does not erase memory, so line 42 prints the old value, `22`. My normal runs printed `-1462932672` and `1745172751`, and only Valgrind printed `22`. After a small block is freed, glibc stores its own data in it: the next free block's pointer in bytes 0 to 7, and a key in bytes 8 to 15. `b[2]` is bytes 8 to 11, so it reads part of that key. Valgrind uses its own allocator, which leaves freed blocks untouched, so `22` stays there.
 
-In my normal runs it printed `-1462932672` and `1745172751`. It printed `22` only under Valgrind. The reason is that glibc stores its own information inside a small block after it is freed. Bytes 0 to 7 become the pointer to the next free block, and bytes 8 to 15 become a key (on glibc 2.34 and newer it is a random value, and I tested on 2.39). `b[2]` is bytes 8 to 11, so it reads part of that key, and that is why the number changes every run. Valgrind uses its own `malloc` and `free`, which do not write anything into freed blocks, so `22` is still there.
+### Correction 2: `local_int` on enter and exit
 
-The AI also missed what line 44 does. `b[3] = 1234` writes over bytes 12 to 15, which are part of glibc's key, so it damages the allocator's own data. The program only survives because it ends before any other `malloc` or `free`.
-
-### Correction 2: which pointer is dangling
-
-The AI followed the message printed at line 40 and said that `b` is the dangling pointer, while `a` was just freed.
-
-`free(a)` frees the block that `a` points to. The variable `a` itself does not change. After line 38, `a` and `b` both hold `0x55b38edb32b0`, so both of them are dangling. If the code used `a[2]`, it would be the same use-after-free.
-
-### Correction 3: definitely lost or indirectly lost
-
-The AI said that N1 can only be reached through the struct, so Valgrind would report it as indirectly lost.
-
-Valgrind reported `definitely lost: 6 bytes` and `indirectly lost: 0 bytes`. A block is indirectly lost when the pointers to it are inside another block that was leaked. P1 was not leaked here. It was freed at line 41, and Valgrind does not look inside freed blocks for pointers. So no pointer to N1 exists anywhere, and that makes it definitely lost.
-
-### Correction 4: `local_int` on enter and exit
-
-The AI saw that `[enter]` and `[exit]` at the same depth print the same `&local_int`, and concluded that the variable stays alive during the recursion.
-
-`dump_frame` returns at line 17, so its `local_int` ends right there. The exit call creates a new frame in the same position. The `gdb` table in section 1 shows that this memory is even used by `walk_stack(1)` between the two calls.
+The AI saw the same `&local_int` for `[enter]` and `[exit]` at the same depth, and said the variable stays alive during the recursion. `dump_frame` returns at line 17, so its `local_int` ends there. The exit call is a new frame in the same position, and the `gdb` table in section 1 shows `walk_stack(1)` using that memory in between.
 
 ## Takeaway
 
