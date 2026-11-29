@@ -217,7 +217,7 @@ The AI's first maps came from reading the code only. Four claims were wrong or i
 
 ## Takeaway
 
-1. **A frame dies at `return`.** Its memory stays and is reused by the next call; the same address does not mean the same variable.
+1. **A frame dies at `return`.** Its variables stop existing at that moment. The bytes are not cleared, but they no longer belong to anyone and the next call overwrites them; the same address does not mean the same variable.
 2. **A heap block lives from `malloc` to `free`,** no matter which function created it. Ownership moves to whoever receives the address.
 3. **Copying a pointer creates an alias, not a copy.** `free` through one name kills the block for every name.
 4. **Nested ownership is freed inside out:** the field first, then the struct. Otherwise the field is definitely lost.
