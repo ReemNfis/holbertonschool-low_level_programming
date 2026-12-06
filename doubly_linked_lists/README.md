@@ -8,3 +8,4 @@
 | 3. Add node at the end | `3-add_dnodeint_end.c` | Adds a new node at the end of a `dlistint_t` list |
 | 4. Free list | `4-free_dlistint.c` | Frees a `dlistint_t` list |
 | 5. Get node at index | `5-get_dnodeint.c` | Returns the nth node of a `dlistint_t` list |
+| 6. Sum list | `6-sum_dlistint.c` | Returns the sum of all the data (n) of a `dlistint_t` list |
