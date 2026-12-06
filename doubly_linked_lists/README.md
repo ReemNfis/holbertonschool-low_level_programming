@@ -7,3 +7,4 @@
 | 2. Add node | `2-add_dnodeint.c` | Adds a new node at the beginning of a `dlistint_t` list |
 | 3. Add node at the end | `3-add_dnodeint_end.c` | Adds a new node at the end of a `dlistint_t` list |
 | 4. Free list | `4-free_dlistint.c` | Frees a `dlistint_t` list |
+| 5. Get node at index | `5-get_dnodeint.c` | Returns the nth node of a `dlistint_t` list |
